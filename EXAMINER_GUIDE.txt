@@ -1,0 +1,119 @@
+PATHOLOGY MINI-MODULE - EXAMINER GUIDE
+======================================
+
+PROJECT PURPOSE
+---------------
+This project is a small pathology laboratory workflow application. It has an
+Angular web interface, a Spring Boot REST API, and a MySQL database. The user
+can maintain a pathology test catalogue, create patient test orders, and enter
+and review completed test results.
+
+TECHNOLOGY
+----------
+Frontend: Angular 18, TypeScript, HTML, and CSS
+Backend: Spring Boot 3, Java 17, Spring Web, Spring Data JPA, Bean Validation
+Database: MySQL
+API style: JSON over REST
+
+PROJECT STRUCTURE
+-----------------
+backend\                 Spring Boot API and JPA entities
+backend\src\main\java\   Controllers, services, repositories, and entities
+backend\src\main\resources\application.properties
+                         Database connection and JPA settings
+frontend\                Angular project
+frontend\src\app\        Main screens and API service
+
+HOW THE APPLICATION WORKS
+-------------------------
+1. Test Master
+   A staff member adds a test with its code, name, sample type, normal range,
+   and price. The test catalogue is saved in the pathology_tests MySQL table.
+   The list can be filtered by test name. Test codes are checked for duplicates.
+
+2. Test Order
+   The staff member selects a patient, enters their phone number, chooses a
+   pathology test, and sets the order date. The backend generates a unique
+   order number in the format LAB-YYYYMMDD-XXXXXXXX and stores the request in
+   lab_orders. The Test Orders screen shows orders whose order date is today.
+   Each order is linked to one pathology test.
+
+3. Result Entry
+   The user selects an order from today's worklist, enters the observed result
+   and optional technician notes, and saves it. The API stores those fields
+   against that order and changes its status from PENDING to COMPLETED. The
+   completed result and notes are then displayed when that order is selected.
+
+DATA FLOW
+---------
+Angular screen -> PathologyApiService (HTTP request) -> REST controller
+-> service/validation -> Spring Data JPA repository -> MySQL
+
+The backend returns JSON responses to the Angular application. The test and
+order values are persisted in MySQL; they are not browser-only sample data.
+JPA creates or updates the required tables when the backend starts.
+
+REST ENDPOINTS
+--------------
+GET    /api/tests?search={name}       List tests; optional name search
+POST   /api/tests                     Create a pathology test
+GET    /api/orders/today              List orders dated today
+POST   /api/orders                    Create a patient test order
+GET    /api/orders/{id}               View an order and its result details
+PUT    /api/orders/{id}/result        Enter result and mark order completed
+
+RUNNING THE PROJECT ON WINDOWS
+------------------------------
+Requirements:
+- Java 17
+- Maven
+- Node.js and npm
+- MySQL Server running locally
+
+1. Create (or allow the application to create) the pathology_db database.
+   The default MySQL connection uses username root and an empty password.
+   To use other credentials, set these environment variables before starting
+   the backend:
+     $env:DB_USERNAME = "your_mysql_username"
+     $env:DB_PASSWORD = "your_mysql_password"
+   The connection URL can be changed with DB_URL if needed.
+
+2. Start the backend in PowerShell:
+     cd "PATH_TO_PROJECT\backend"
+     mvn spring-boot:run
+   The API starts at http://localhost:8080.
+
+3. Open another PowerShell window and start the Angular application:
+     cd "PATH_TO_PROJECT\frontend"
+     npm install
+     npm run dev
+   Open http://localhost:4200 in a browser.
+
+DEMO SEQUENCE
+-------------
+1. Open Test Master and create a sample test, for example CBC / Complete Blood
+   Count, Whole blood, normal range 4.0 - 11.0, price 25.
+2. Open Test Orders and create an order for a patient using that test. Point
+   out the generated LAB order number and the Pending status.
+3. Open Result Entry, select the patient, enter a result such as 7.2, add a
+   note, and save it.
+4. Confirm the status changes to Completed. Select the same order again to
+   show the saved result and technician notes.
+5. Return to Test Master and demonstrate searching for the newly added test.
+
+VALIDATION AND SCOPE
+--------------------
+Required fields and basic value lengths are validated by the API and browser.
+Duplicate test codes are rejected. Unknown test and order IDs return a not-found
+response. PDF export is not included; it was listed as an optional extension.
+This mini-module intentionally has no login, billing, multi-test order, or
+external laboratory-device integration.
+
+EXAMINER SUMMARY
+----------------
+"This application covers the basic pathology workflow from master data to
+patient order to result completion. Angular provides three screens. Spring
+Boot exposes REST APIs, service classes apply the workflow logic, JPA maps the
+test and order entities to MySQL, and each order receives a generated unique
+order number. A result entry updates the order status to Completed and can be
+reviewed from the result screen."
